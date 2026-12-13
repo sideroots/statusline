@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Mondays at 06:17 UTC. "latest" below moves to a new JDK without a commit here.
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: JDK ${{ matrix.java }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        # The oldest supported JDK and the latest GA release.
+        java: ["25", latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+
+      - name: Build
+        run: ./build.sh
+
+      - name: Check that the startup cache was created
+        run: test -s out/statusline.aot
+
+      # The JVM writes a warning to standard error when it cannot use the cache it was given.
+      - name: Check that run.sh starts the JVM with the startup cache
+        run: |
+          ./run.sh < samples/input.json 2> errors.txt
+          cat errors.txt
+          test ! -s errors.txt
+
+      - name: Test
+        run: ./test.sh
+
+      - name: Test with GIT_DIR set, as in a git hook
+        run: GIT_DIR=/nonexistent ./test.sh
+
+      # run.sh must start the JDK that the build recorded, so JAVA_HOME points nowhere here.
+      - name: Render the sample input
+        run: |
+          JAVA_HOME=/nonexistent ./run.sh < samples/input.json > rendered.txt
+          cat rendered.txt
+          if grep -q 'statusline:' rendered.txt; then exit 1; fi
+
+      # Without the file, the JVM warns only if run.sh names the cache.
+      - name: Check that run.sh names the startup cache
+        run: |
+          rm out/statusline.aot
+          ./run.sh < samples/input.json 2> errors.txt
+          cat errors.txt
+          test -s errors.txt
+
+      - name: Check what run.sh prints when it cannot start the program
+        run: |
+          rm out/statusline.jar
+          ./run.sh < samples/input.json > rendered.txt
+          cat rendered.txt
+          test "$(cat rendered.txt)" = "statusline: could not start, see standard error. If nothing is built, run build.sh (it needs JDK 25 or newer)."

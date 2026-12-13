@@ -24,6 +24,8 @@ void main() {
                     () -> plain("{\"model\":{\"display_name\":\"Op\\u001bus\"},\"effort\":{\"level\":\"hi\\u001bgh\"}}")
                             .model(),
                     Optional.of("Op us HI GH")),
+            Check.equal("replaces a delete character and a C1 control character with a space",
+                    () -> plain("{\"model\":{\"display_name\":\"A\\u007fB\\u009bC\"}}").model(), Optional.of("A B C")),
 
             // the rate limit windows
             Check.equal("shows the five-hour window as 5h and the seven-day window as 7d",
@@ -47,6 +49,13 @@ void main() {
                     () -> plain(resetIn(Duration.ofHours(76))).fiveHour(), Optional.of("5h 1%(3d+4h)")),
             Check.equal("shows <1m in the last minute", () -> plain(resetIn(Duration.ofSeconds(59))).fiveHour(),
                     Optional.of("5h 1%(<1m)")),
+            Check.equal("changes the unit at one minute, at one hour and at one day",
+                    () -> Stream
+                            .of(Duration.ofSeconds(60), Duration.ofSeconds(3599), Duration.ofHours(1),
+                                    Duration.ofDays(1).minusSeconds(1), Duration.ofDays(1))
+                            .map(left -> plain(resetIn(left)).fiveHour().orElseThrow())
+                            .toList(),
+                    List.of("5h 1%(1m)", "5h 1%(59m)", "5h 1%(1h0m)", "5h 1%(23h59m)", "5h 1%(1d+0h)")),
             Check.equal("shows now once the reset time has passed",
                     () -> List.of(plain(resetIn(Duration.ZERO)).fiveHour(),
                             plain(resetIn(Duration.ofHours(-3))).fiveHour()),
@@ -77,17 +86,19 @@ void main() {
                     Optional.empty()),
 
             // colors
-            Check.equal("shows a window in green below 50, in yellow from 50 and in red from 80",
+            Check.equal("shows a window in green below 50, in yellow from 50 to 79 and in red from 80",
                     () -> List.of(colored(fiveHour(49)).fiveHour(), colored(fiveHour(50)).fiveHour(),
-                            colored(fiveHour(80)).fiveHour()),
+                            colored(fiveHour(79)).fiveHour(), colored(fiveHour(80)).fiveHour()),
                     List.of(Optional.of("5h " + Ansi.paint(Ansi.GREEN, "49%")),
                             Optional.of("5h " + Ansi.paint(Ansi.YELLOW, "50%")),
+                            Optional.of("5h " + Ansi.paint(Ansi.YELLOW, "79%")),
                             Optional.of("5h " + Ansi.paint(Ansi.RED, "80%")))),
-            Check.equal("shows the context in green below 50, in yellow from 50 and in red from 80",
+            Check.equal("shows the context in green below 50, in yellow from 50 to 79 and in red from 80",
                     () -> List.of(colored(context(49)).context(), colored(context(50)).context(),
-                            colored(context(80)).context()),
+                            colored(context(79)).context(), colored(context(80)).context()),
                     List.of(Optional.of("ctx " + Ansi.paint(Ansi.GREEN, "49%")),
                             Optional.of("ctx " + Ansi.paint(Ansi.YELLOW, "50%")),
+                            Optional.of("ctx " + Ansi.paint(Ansi.YELLOW, "79%")),
                             Optional.of("ctx " + Ansi.paint(Ansi.RED, "80%")))),
             Check.equal("shows the time until a reset in dim",
                     () -> colored(resetIn(Duration.ofMinutes(45))).fiveHour(),

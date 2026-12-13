@@ -4,7 +4,8 @@ import dev.sideroots.core.check.Check;
 // its exit code and everything it writes to standard output, so a second line or any other text
 // fails the test.
 //
-// No input has a reset time, so no line has a countdown and the output never depends on the clock.
+// One input has a reset time, in 1970, so its countdown is "now" at any time of day. No other
+// input has one, and so no output depends on the clock.
 
 static final String INPUT = "{\"model\":{\"display_name\":\"Opus\"},\"context_window\":{\"used_percentage\":42}}";
 static final String FULL = "{\"model\":{\"display_name\":\"Opus 5.5\"},\"effort\":{\"level\":\"high\"},"
@@ -38,6 +39,9 @@ List<Check> checks(Path scratch, Program program) throws URISyntaxException {
                     () -> plain.run(FULL), Program.printed("Opus 5.5 HIGH | 5h 31% | 7d 68% | ctx 42% | $12.35")),
             Parallel.check("leaves out the segments that have nothing to show", () -> plain.run(INPUT),
                     Program.printed("Opus | ctx 42%")),
+            Parallel.check("counts down from the current time",
+                    () -> plain.run("{\"rate_limits\":{\"five_hour\":{\"used_percentage\":31,\"resets_at\":1}}}"),
+                    Program.printed("? | 5h 31%(now) | ctx 0%")),
             Parallel.check("prints what docs/install.md shows for its example", () -> plain.run(INPUT),
                     new Program.Printed(0,
                             Samples.blockAfter("docs/install.md", "echo '" + INPUT + "' | ./run.sh\n```\n"))),

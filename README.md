@@ -26,7 +26,6 @@ written in Java.**
 - [Changing the line](#changing-the-line)
 - [Install, update and uninstall](docs/install.md)
 - [Troubleshooting](docs/troubleshooting.md)
-- [Performance](docs/performance.md)
 - [Development](docs/development.md)
 - [Contributing](#contributing)
 

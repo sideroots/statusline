@@ -61,7 +61,7 @@ field is there.
 ## The status line is slow
 
 Run `./build.sh`. The startup cache is missing or stale, and the JVM has started without it. You
-may also see `[aot]` messages on standard error. [Performance](performance.md) has the numbers.
+may also see `[aot]` messages on standard error.
 
 ## Turning the colors off
 

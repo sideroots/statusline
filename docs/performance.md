@@ -1,6 +1,6 @@
 # Performance
 
-One render takes about 31 ms on an Apple M4 Pro. Claude Code starts the command again at every
+One render takes about 31 ms on a recent laptop. Claude Code starts the command again at every
 update, so nearly all of that time is the JVM starting.
 
 To make the start shorter, `build.sh` records a startup cache
@@ -19,4 +19,4 @@ starts the JVM with it. The cache works only with the jar and the JDK it was mad
 > you update the status line or upgrade the JDK.
 
 Each case is one render of the sample input through `run.sh`, run 40 times and interleaved with
-the other cases, on battery power with Temurin 25.0.5.1.
+the other cases, on JDK 25.

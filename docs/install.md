@@ -8,9 +8,8 @@ update and uninstall.
 - JDK 25 or newer. The project is tested with [Eclipse Temurin](https://adoptium.net/).
 - macOS or Linux.
 
-Windows is not supported yet. The program is plain Java, but the three scripts that build, test
-and start it are POSIX shell scripts, and nothing has been tested on Windows (see
-[the Windows support issue](https://github.com/sideroots/statusline/issues/1)).
+Windows is not supported. The program is plain Java, but the three scripts that build, test
+and start it are POSIX shell scripts, and nothing has been tested on Windows.
 
 ## 1. Download
 
